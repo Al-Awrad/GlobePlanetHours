@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Planetary Hours Map</title>
+    <style>
+        :root {
+            --primary-bg: #1a1a1a;
+            --secondary-bg: #2d2d2d;
+            --text-color: #ffffff;
+            --accent-color: #4a90e2;
+            --border-color: #444;
+        }
+
+        /* Planetary Color Schemes */
+        .saturn { background-color: rgba(44, 44, 62, 0.7); }
+        .jupiter { background-color: rgba(6, 78, 59, 0.7); }
+        .mars { background-color: rgba(127, 29, 29, 0.7); }
+        .sun { background-color: rgba(245, 158, 11, 0.7); }
+        .venus { background-color: rgba(252, 231, 243, 0.7); }
+        .mercury { background-color: rgba(30, 58, 138, 0.7); }
+        .moon { background-color: rgba(30, 27, 75, 0.7); }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+            overflow-x: auto;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: var(--secondary-bg);
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #4a90e2, #fbbf24);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.8;
+            margin-bottom: 15px;
+        }
+
+        .current-time {
+            font-size: 1.3rem;
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: var(--secondary-bg);
+            border-radius: 15px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            min-width: 140px;
+        }
+
+        .btn:hover {
+            background-color: #3a7bc8;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background-color: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn.location {
+            background-color: #10b981;
+        }
+
+        .btn.location:hover {
+            background-color: #059669;
+        }
+
+        .btn.time {
+            background-color: #f59e0b;
+        }
+
+        .btn.time:hover {
+            background-color: #d97706;
+        }
+
+        .map-container {
+            position: relative;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: var(--secondary-bg);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .world-map {
+            position: relative;
+            width: 100%;
+            height: 600px;
+            background: linear-gradient(to bottom, #001122 0%, #003366 50%, #001122 100%);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid var(--border-color);
+        }
+
+        .zone {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .zone:hover {
+            transform: scale(1.02);
+            z-index: 10;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        .zone-content {
+            text-align: center;
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-radius: 8px;
+            backdrop-filter: blur(5px);
+        }
+
+        .planet-symbol {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .planet-name {
+            font-size: 1rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .zone-info {
+            font-size: 0.8rem;
+            opacity: 0.9;
+        }
+
+        .user-current-hour {
+            border: 3px solid #ffc107 !important;
+            box-shadow: 0 0 20px rgba(255, 193, 7, 0.8) !important;
+            transform: scale(1.05) !important;
+            z-index: 15 !important;
+        }
+
+        .terminator {
+            position: absolute;
+            top: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(to bottom, 
+                rgba(255, 193, 7, 0) 0%,
+                rgba(255, 193, 7, 1) 20%,
+                rgba(255, 193, 7, 1) 80%,
+                rgba(255, 193, 7, 0) 100%);
+            box-shadow: 0 0 20px rgba(255, 193, 7, 1);
+            z-index: 20;
+            transition: left 0.5s ease;
+        }
+
+        .terminator::before {
+            content: '👤';
+            position: absolute;
+            top: -30px;
+            left: -10px;
+            font-size: 1.2rem;
+            background-color: rgba(255, 193, 7, 0.9);
+            padding: 5px 8px;
+            border-radius: 15px;
+            color: black;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+            padding: 20px;
+            background-color: var(--secondary-bg);
+            border-radius: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .legend-item:hover {
+            transform: translateY(-2px);
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .legend-text {
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .info-panel {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: var(--secondary-bg);
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .current-planetary-hour {
+            font-size: 1.2rem;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        .planetary-guidance {
+            font-style: italic;
+            opacity: 0.8;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .world-map {
+                height: 400px;
+            }
+            
+            .zone-content {
+                padding: 5px;
+            }
+            
+            .planet-symbol {
+                font-size: 1.8rem;
+            }
+            
+            .planet-name {
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Global Planetary Hours Map</h1>
+            <p>Real-time visualization of planetary hours across the Earth</p>
+            <div class="current-time" id="current-time"></div>
+            <div class="location-info" id="location-info" style="font-size: 1rem; color: #10b981; margin-top: 10px;"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn location" onclick="getUserLocation()" id="location-btn">📍 Get Location</button>
+            <button class="btn time" onclick="updateCurrentTime()" id="time-btn">🕐 Update Time</button>
+            <button class="btn" onclick="updateMap()">🔄 Refresh Map</button>
+            <button class="btn" onclick="toggleAnimation()" id="animation-btn">⏸️ Pause Animation</button>
+            <button class="btn" onclick="showHelp()">❓ How it Works</button>
+        </div>
+
+        <div class="map-container">
+            <div class="world-map" id="world-map">
+                <!-- Zones will be generated here -->
+            </div>
+        </div>
+
+        <div class="legend" id="legend">
+            <!-- Legend items will be generated here -->
+        </div>
+
+        <div class="info-panel">
+            <div class="current-planetary-hour" id="current-hour-info">
+                Current Global Planetary Hour Distribution
+            </div>
+            <div class="local-planetary-hour" id="local-hour-info" style="margin: 10px 0; padding: 15px; background-color: rgba(74, 144, 226, 0.1); border-radius: 8px; border: 1px solid var(--accent-color);">
+                <strong>Your Local Planetary Hour:</strong> <span id="user-planetary-hour">Location needed</span>
+            </div>
+            <div class="planetary-guidance" id="planetary-guidance">
+                Each colored zone represents a different planetary hour based on the day of the week and Earth's rotation.
+                The day side (right of terminator) and night side (left of terminator) each have 12 zones.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Planet data with symbols and properties - reordered to match traditional sequence
+        const planets = [
+            { 
+                name: 'Saturn', 
+                symbol: '♄', 
+                className: 'saturn',
+                guidance: 'Time for discipline, structure, and overcoming obstacles'
+            },
+            { 
+                name: 'Jupiter', 
+                symbol: '♃', 
+                className: 'jupiter',
+                guidance: 'Favorable for expansion, wisdom, and good fortune'
+            },
+            { 
+                name: 'Mars', 
+                symbol: '♂', 
+                className: 'mars',
+                guidance: 'Energy for action, courage, and decisive moves'
+            },
+            { 
+                name: 'Sun', 
+                symbol: '☀', 
+                className: 'sun',
+                guidance: 'Leadership, authority, and public recognition'
+            },
+            { 
+                name: 'Venus', 
+                symbol: '♀', 
+                className: 'venus',
+                guidance: 'Love, beauty, harmony, and artistic pursuits'
+            },
+            { 
+                name: 'Mercury', 
+                symbol: '☿', 
+                className: 'mercury',
+                guidance: 'Communication, learning, and intellectual activities'
+            },
+            { 
+                name: 'Moon', 
+                symbol: '🌙', 
+                className: 'moon',
+                guidance: 'Intuition, emotions, and psychic receptivity'
+            }
+        ];
+
+        // Day rulers (first hour of each day) - using correct traditional planetary hour system
+        const dayRulers = {
+            0: 3, // Sunday - Sun (index 3: Sun)
+            1: 6, // Monday - Moon (index 6: Moon)
+            2: 2, // Tuesday - Mars (index 2: Mars)
+            3: 5, // Wednesday - Mercury (index 5: Mercury)
+            4: 1, // Thursday - Jupiter (index 1: Jupiter)
+            5: 4, // Friday - Venus (index 4: Venus)
+            6: 0  // Saturday - Saturn (index 0: Saturn)
+        };
+
+        let animationRunning = true;
+        let currentSelectedZone = null;
+        let userLocation = null;
+        let userSunData = null;
+        let currentLocalTime = null;
+
+        // Get user's current position
+        async function getUserLocation() {
+            const locationBtn = document.getElementById('location-btn');
+            const originalText = locationBtn.textContent;
+            
+            try {
+                locationBtn.textContent = '📍 Getting location...';
+                locationBtn.disabled = true;
+                
+                // Get coordinates
+                const position = await getCurrentPosition();
+                const latitude = position.coords.latitude;
+                const longitude = position.coords.longitude;
+                
+                locationBtn.textContent = '🌅 Getting sun data...';
+                
+                // Get sunrise/sunset data
+                const sunData = await fetchSunriseSunset(latitude, longitude);
+                
+                // Store user data
+                userLocation = { latitude, longitude };
+                userSunData = sunData;
+                
+                // Update location display
+                const locationInfo = document.getElementById('location-info');
+                locationInfo.textContent = `📍 ${latitude.toFixed(2)}°, ${longitude.toFixed(2)}° | 🌅 ${sunData.sunrise} | 🌇 ${sunData.sunset}`;
+                
+                // Update local planetary hour
+                updateLocalPlanetaryHour();
+                
+                locationBtn.textContent = '✅ Location updated';
+                setTimeout(() => {
+                    locationBtn.textContent = originalText;
+                    locationBtn.disabled = false;
+                }, 2000);
+                
+            } catch (error) {
+                console.error('Location error:', error);
+                locationBtn.textContent = '❌ Location failed';
+                setTimeout(() => {
+                    locationBtn.textContent = originalText;
+                    locationBtn.disabled = false;
+                }, 2000);
+                
+                alert('Unable to get location. Please allow location access or check your settings.');
+            }
+        }
+
+        // Get current position using geolocation API
+        function getCurrentPosition() {
+            return new Promise((resolve, reject) => {
+                if (!navigator.geolocation) {
+                    reject(new Error('Geolocation not supported'));
+                    return;
+                }
+                
+                navigator.geolocation.getCurrentPosition(resolve, reject, {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 600000
+                });
+            });
+        }
+
+        // Fetch sunrise/sunset times from API
+        async function fetchSunriseSunset(latitude, longitude) {
+            const apiUrl = `https://api.sunrisesunset.io/json?lat=${latitude}&lng=${longitude}&time_format=24`;
+            
+            const response = await fetch(apiUrl);
+            if (!response.ok) {
+                throw new Error('Failed to fetch sunrise/sunset data');
+            }
+            
+            const data = await response.json();
+            if (data.status !== 'OK') {
+                throw new Error('Invalid response from sunrise/sunset API');
+            }
+            
+            return {
+                sunrise: data.results.sunrise,
+                sunset: data.results.sunset
+            };
+        }
+
+        // Update current time and local planetary hour
+        function updateCurrentTime() {
+            const timeBtn = document.getElementById('time-btn');
+            const originalText = timeBtn.textContent;
+            
+            timeBtn.textContent = '🕐 Updating...';
+            timeBtn.disabled = true;
+            
+            // Update current local time
+            currentLocalTime = new Date();
+            
+            // Update local planetary hour if we have location data
+            updateLocalPlanetaryHour();
+            
+            // Update global map
+            updateMap();
+            
+            timeBtn.textContent = '✅ Time updated';
+            setTimeout(() => {
+                timeBtn.textContent = originalText;
+                timeBtn.disabled = false;
+            }, 1000);
+        }
+
+        // Calculate and update user's local planetary hour
+        function updateLocalPlanetaryHour() {
+            const userHourElement = document.getElementById('user-planetary-hour');
+            
+            if (!userLocation || !userSunData || !currentLocalTime) {
+                userHourElement.textContent = 'Location and time data needed';
+                return;
+            }
+            
+            try {
+                const currentTime = currentLocalTime.getHours() * 60 + currentLocalTime.getMinutes();
+                const sunrise = parseTime(userSunData.sunrise);
+                const sunset = parseTime(userSunData.sunset);
+                
+                // Get astronomical day index
+                const dayIndex = getAstronomicalDayIndex(currentTime, sunrise, sunset);
+                
+                let isDaytime, hourIndex;
+                
+                if (currentTime >= sunrise && currentTime < sunset) {
+                    // Daytime hour
+                    isDaytime = true;
+                    const dayDuration = (sunset - sunrise) / 12;
+                    hourIndex = Math.floor((currentTime - sunrise) / dayDuration);
+                    hourIndex = Math.min(hourIndex, 11);
+                } else {
+                    // Nighttime hour
+                    isDaytime = false;
+                    const nightDuration = (24 * 60 - (sunset - sunrise)) / 12;
+                    let timeFromSunset;
+                    
+                    if (currentTime >= sunset) {
+                        timeFromSunset = currentTime - sunset;
+                    } else {
+                        timeFromSunset = (24 * 60 - sunset) + currentTime;
+                    }
+                    
+                    hourIndex = Math.floor(timeFromSunset / nightDuration);
+                    hourIndex = Math.min(hourIndex, 11);
+                }
+                
+                // Calculate planet
+                const baseIndex = dayRulers[dayIndex];
+                let planetIndex;
+                
+                if (isDaytime) {
+                    planetIndex = (baseIndex + hourIndex) % 7;
+                } else {
+                    planetIndex = (baseIndex + 12 + hourIndex) % 7;
+                }
+                
+                const planet = planets[planetIndex];
+                const timeString = currentLocalTime.toLocaleTimeString();
+                
+                userHourElement.innerHTML = `
+                    <span style="font-size: 1.2rem;">${planet.symbol} ${planet.name}</span><br>
+                    <span style="font-size: 0.9rem; opacity: 0.8;">
+                        Hour ${hourIndex + 1} (${isDaytime ? 'Daytime' : 'Nighttime'}) - ${timeString}
+                    </span><br>
+                    <span style="font-size: 0.8rem; font-style: italic;">
+                        ${planet.guidance}
+                    </span>
+                `;
+                
+            } catch (error) {
+                console.error('Error calculating local planetary hour:', error);
+                userHourElement.textContent = 'Error calculating planetary hour';
+            }
+        }
+
+        // Parse time string to minutes
+        function parseTime(timeString) {
+            const [hours, minutes] = timeString.split(':').map(Number);
+            return hours * 60 + minutes;
+        }
+
+        // Get the day index based on astronomical day
+        function getAstronomicalDayIndex(currentTime, sunrise, sunset) {
+            const calendarDate = currentLocalTime || new Date();
+            let calendarDayIndex = calendarDate.getDay(); // 0 = Sunday, 1 = Monday, etc.
+            
+            if (currentTime >= sunrise && currentTime < sunset) {
+                // Daytime: use today's calendar day
+                return calendarDayIndex;
+            } else if (currentTime >= sunset) {
+                // After sunset: still today's astronomical day (same day continues into night)
+                return calendarDayIndex;
+            } else {
+                // Before sunrise (past midnight): we're still in yesterday's astronomical day
+                return (calendarDayIndex + 6) % 7;
+            }
+        }
+        // Calculate current planetary hours for the global map
+        function calculateGlobalPlanetaryHours() {
+            const now = currentLocalTime || new Date();
+            const utc = new Date(now.getTime() + (now.getTimezoneOffset() * 60000));
+            
+            // Use local astronomical day, not UTC day
+            let dayOfWeek;
+            if (userLocation && userSunData && currentLocalTime) {
+                // Use user's local astronomical day
+                const currentTime = currentLocalTime.getHours() * 60 + currentLocalTime.getMinutes();
+                const sunrise = parseTime(userSunData.sunrise);
+                const sunset = parseTime(userSunData.sunset);
+                dayOfWeek = getAstronomicalDayIndex(currentTime, sunrise, sunset);
+            } else {
+                // Fall back to UTC day
+                dayOfWeek = utc.getDay();
+            }
+            
+            const baseRuler = dayRulers[dayOfWeek];
+            
+            let terminatorPosition = 50; // Default to middle if no user data
+            let userCurrentHourData = null;
+            
+            // If we have user location and sun data, calculate accurate terminator position
+            if (userLocation && userSunData && currentLocalTime) {
+                try {
+                    const currentTime = currentLocalTime.getHours() * 60 + currentLocalTime.getMinutes();
+                    const sunrise = parseTime(userSunData.sunrise);
+                    const sunset = parseTime(userSunData.sunset);
+                    
+                    let isDaytime, hourIndex;
+                    
+                    if (currentTime >= sunrise && currentTime < sunset) {
+                        // Daytime hour
+                        isDaytime = true;
+                        const dayDuration = (sunset - sunrise) / 12;
+                        hourIndex = Math.floor((currentTime - sunrise) / dayDuration);
+                        hourIndex = Math.min(hourIndex, 11);
+                    } else {
+                        // Nighttime hour
+                        isDaytime = false;
+                        const nightDuration = (24 * 60 - (sunset - sunrise)) / 12;
+                        let timeFromSunset;
+                        
+                        if (currentTime >= sunset) {
+                            timeFromSunset = currentTime - sunset;
+                        } else {
+                            timeFromSunset = (24 * 60 - sunset) + currentTime;
+                        }
+                        
+                        hourIndex = Math.floor(timeFromSunset / nightDuration);
+                        hourIndex = Math.min(hourIndex, 11);
+                    }
+                    
+                    // Calculate planet for user's current hour using LOCAL astronomical day
+                    let planetIndex;
+                    
+                    if (isDaytime) {
+                        planetIndex = (baseRuler + hourIndex) % 7;
+                    } else {
+                        planetIndex = (baseRuler + 12 + hourIndex) % 7;
+                    }
+                    
+                    const planet = planets[planetIndex];
+                    
+                    // Calculate terminator position based on user's current planetary hour
+                    let targetZoneIndex;
+                    
+                    if (isDaytime) {
+                        targetZoneIndex = hourIndex; // Day zones 0-11
+                    } else {
+                        targetZoneIndex = 12 + hourIndex; // Night zones 12-23
+                    }
+                    
+                    // Position terminator to show user's current hour in the correct zone
+                    const zoneWidth = 100 / 24;
+                    terminatorPosition = (targetZoneIndex * zoneWidth) + (zoneWidth / 2);
+                    
+                    userCurrentHourData = {
+                        planet: planet,
+                        hourIndex: hourIndex + 1,
+                        isDaytime: isDaytime,
+                        zoneIndex: targetZoneIndex,
+                        astronomicalDay: dayOfWeek
+                    };
+                    
+                } catch (error) {
+                    console.error('Error calculating user terminator position:', error);
+                    // Fall back to approximate UTC-based calculation
+                    const hoursFromSolarNoon = (utc.getUTCHours() + utc.getUTCMinutes()/60) - 12;
+                    const terminatorLongitude = (hoursFromSolarNoon * 15) % 360;
+                    terminatorPosition = ((terminatorLongitude + 180) / 360) * 100;
+                }
+            } else {
+                // Fall back to approximate UTC-based calculation
+                const hoursFromSolarNoon = (utc.getUTCHours() + utc.getUTCMinutes()/60) - 12;
+                const terminatorLongitude = (hoursFromSolarNoon * 15) % 360;
+                terminatorPosition = ((terminatorLongitude + 180) / 360) * 100;
+            }
+            
+            const zones = [];
+            
+            // Create 24 zones (12 day + 12 night) using the correct astronomical day
+            for (let i = 0; i < 24; i++) {
+                const zoneWidth = 100 / 24; // Each zone is 1/24 of the map width
+                const zoneLeft = (i * zoneWidth) % 100;
+                
+                const isDayZone = i < 12;
+                const hourIndex = i % 12;
+                
+                // Calculate planet index using the LOCAL astronomical day
+                let planetIndex;
+                if (isDayZone) {
+                    planetIndex = (baseRuler + hourIndex) % 7;
+                } else {
+                    planetIndex = (baseRuler + hourIndex + 12) % 7;
+                }
+                
+                const planet = planets[planetIndex];
+                
+                // Mark if this is the user's current hour zone
+                const isUserCurrentHour = userCurrentHourData && (i === userCurrentHourData.zoneIndex);
+                
+                zones.push({
+                    left: zoneLeft,
+                    width: zoneWidth,
+                    planet: planet,
+                    isDayZone: isDayZone,
+                    hourIndex: hourIndex + 1,
+                    longitude: (zoneLeft / 100) * 360 - 180,
+                    isUserCurrentHour: isUserCurrentHour
+                });
+            }
+            
+            return {
+                zones: zones,
+                terminatorPosition: terminatorPosition,
+                currentTime: utc,
+                userCurrentHourData: userCurrentHourData
+            };
+        }
+
+        // Render the map with planetary zones
+        function renderMap() {
+            const mapData = calculateGlobalPlanetaryHours();
+            const worldMap = document.getElementById('world-map');
+            
+            // Clear existing content
+            worldMap.innerHTML = '';
+            
+            // Add zones
+            mapData.zones.forEach((zone, index) => {
+                const zoneElement = document.createElement('div');
+                zoneElement.className = `zone ${zone.planet.className}`;
+                if (zone.isUserCurrentHour) {
+                    zoneElement.className += ' user-current-hour';
+                }
+                zoneElement.style.left = `${zone.left}%`;
+                zoneElement.style.width = `${zone.width}%`;
+                
+                // Add zone content
+                zoneElement.innerHTML = `
+                    <div class="zone-content">
+                        <div class="planet-symbol">${zone.planet.symbol}</div>
+                        <div class="planet-name">${zone.planet.name}</div>
+                        <div class="zone-info">
+                            Hour ${zone.hourIndex}<br>
+                            ${zone.isDayZone ? 'Day' : 'Night'}<br>
+                            ${Math.round(zone.longitude)}°
+                            ${zone.isUserCurrentHour ? '<br>👤 YOUR HOUR' : ''}
+                        </div>
+                    </div>
+                `;
+                
+                // Add click handler
+                zoneElement.addEventListener('click', () => selectZone(zone));
+                
+                worldMap.appendChild(zoneElement);
+            });
+            
+            // Add terminator line positioned for user's current hour
+            const terminator = document.createElement('div');
+            terminator.className = 'terminator';
+            terminator.style.left = `${mapData.terminatorPosition}%`;
+            
+            // Add tooltip to terminator if we have user data
+            if (mapData.userCurrentHourData) {
+                terminator.title = `Your Current Hour: ${mapData.userCurrentHourData.planet.symbol} ${mapData.userCurrentHourData.planet.name} (Hour ${mapData.userCurrentHourData.hourIndex})`;
+            }
+            
+            worldMap.appendChild(terminator);
+            
+            // Update current time display
+            updateTimeDisplay(mapData.currentTime);
+            
+            // Update info panel with current global status
+            if (mapData.userCurrentHourData) {
+                const hourInfo = document.getElementById('current-hour-info');
+                const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                const dayName = dayNames[mapData.userCurrentHourData.astronomicalDay];
+                
+                hourInfo.innerHTML = `
+                    Global Planetary Hour Distribution (${dayName})<br>
+                    <span style="font-size: 1rem; color: #ffc107;">
+                        👤 Your Current Hour: ${mapData.userCurrentHourData.planet.symbol} ${mapData.userCurrentHourData.planet.name} 
+                        (${mapData.userCurrentHourData.isDaytime ? 'Day' : 'Night'} Hour ${mapData.userCurrentHourData.hourIndex})
+                    </span>
+                `;
+            }
+        }
+
+        // Update current time display
+        function updateTimeDisplay(currentTime) {
+            const timeString = currentTime.toUTCString();
+            const localTimeString = (currentLocalTime || new Date()).toLocaleString();
+            document.getElementById('current-time').innerHTML = `
+                UTC: ${timeString}<br>
+                <span style="font-size: 0.9rem; opacity: 0.8;">Local: ${localTimeString}</span>
+            `;
+        }
+
+        // Generate legend
+        function generateLegend() {
+            const legend = document.getElementById('legend');
+            legend.innerHTML = '';
+            
+            planets.forEach(planet => {
+                const legendItem = document.createElement('div');
+                legendItem.className = `legend-item ${planet.className}`;
+                legendItem.innerHTML = `
+                    <div class="legend-color ${planet.className}"></div>
+                    <div class="legend-text">
+                        ${planet.symbol} ${planet.name}
+                    </div>
+                `;
+                legend.appendChild(legendItem);
+            });
+        }
+
+        // Select a zone and show its guidance
+        function selectZone(zone) {
+            currentSelectedZone = zone;
+            const guidanceElement = document.getElementById('planetary-guidance');
+            const hourInfo = document.getElementById('current-hour-info');
+            
+            hourInfo.textContent = `${zone.planet.name} Hour ${zone.hourIndex} (${zone.isDayZone ? 'Daytime' : 'Nighttime'})`;
+            guidanceElement.textContent = zone.planet.guidance;
+            
+            // Highlight selected zone
+            document.querySelectorAll('.zone').forEach(z => z.style.border = 'none');
+            event.currentTarget.style.border = '3px solid #ffc107';
+        }
+
+        // Update the entire map
+        function updateMap() {
+            renderMap();
+        }
+
+        // Toggle animation
+        function toggleAnimation() {
+            const btn = document.getElementById('animation-btn');
+            if (animationRunning) {
+                animationRunning = false;
+                btn.textContent = '▶️ Resume Animation';
+                clearInterval(window.mapUpdateInterval);
+            } else {
+                animationRunning = true;
+                btn.textContent = '⏸️ Pause Animation';
+                startAnimation();
+            }
+        }
+
+        // Start automatic updates
+        function startAnimation() {
+            window.mapUpdateInterval = setInterval(() => {
+                if (animationRunning) {
+                    currentLocalTime = new Date(); // Update time automatically
+                    updateMap();
+                    updateLocalPlanetaryHour(); // Update local hour too
+                }
+            }, 60000); // Update every minute
+        }
+
+        // Show help dialog
+        function showHelp() {
+            alert(`How the Global Planetary Hours Map Works:
+
+🌍 The Earth is divided into 24 zones (12 day, 12 night)
+🌅 The bright line shows YOUR current planetary hour position
+🎨 Each zone is colored by its ruling planet
+📅 The sequence changes daily (Sun rules Sunday, Moon rules Monday, etc.)
+⏰ Each zone represents approximately 1 hour of Earth's rotation
+🔮 Click any zone to see its planetary guidance
+
+📍 GET LOCATION: Detects your coordinates and gets local sunrise/sunset times
+🕐 UPDATE TIME: Refreshes current time and updates your position on the map
+👤 The terminator line moves to show YOUR current planetary hour zone
+✨ Your current zone is highlighted with a golden border and "YOUR HOUR" label
+
+The day side starts with the daily ruler planet and follows the traditional planetary hour sequence. The night side continues the sequence from hour 13-24. When you provide your location, the map adjusts to show exactly where you are in the global planetary hour cycle!`);
+        }
+
+        // Initialize the application
+        function init() {
+            // Set initial current time
+            currentLocalTime = new Date();
+            
+            generateLegend();
+            renderMap();
+            startAnimation();
+            
+            // Auto-get location on load (optional, user can click button if they prefer)
+            // getUserLocation();
+        }
+
+        // Start the application when page loads
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
