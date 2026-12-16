@@ -353,7 +353,7 @@ function showHover(e){
     box.style.top=Math.max(4,e.offsetY-box.offsetHeight-10)+'px';
 }
 resize();setSpin(spin);mode(true);update(true);setInterval(update,1000);
-Promise.all([texture('earth.jpg'),texture('night.jpg')]).then(images=>{
+Promise.all([texture('earth.jpg?v=228deba2e4b6'),texture('night.jpg?v=355ab23dd132')]).then(images=>{
     [day,night]=images;requestAnimationFrame(animate);
 }).catch(()=>{$('hint').textContent='Earth textures unavailable. Reload the page over HTTPS.'});
 locate();

@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080f19">
 <title>Global Planetary Hours Map</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=e4d778edf229">
 <main>
 <header><div class="line"><svg viewBox="0 0 52 52" width="50" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="26" cy="26" r="19"/><ellipse cx="26" cy="26" rx="9" ry="19" transform="rotate(28 26 26)"/><ellipse cx="26" cy="26" rx="26" ry="6" transform="rotate(-26 26 26)"/><circle cx="41" cy="12" r="3" fill="currentColor"/></svg>
 <div><h1>Global Planetary Hours Map</h1><p>Real-time visualization of planetary hours across the Earth</p></div></div>
@@ -41,7 +41,14 @@
 <p>The strip shows the 24 zones for your astronomical day, or the UTC weekday before location is available. The day side starts with the daily ruler planet and follows the traditional planetary hour sequence. The night side continues the sequence from hour 13-24.</p>
 <details><summary>Original flat map guide</summary><p>The following refers to the former strip display. Its personal marker is separate from the solar terminator on the globe.</p><p>The day side (right of terminator) and night side (left of terminator) each have 12 zones.</p><pre id="original"></pre></details>
 </dialog>
-<script src="suncalc.js"></script>
-<script src="hours.js"></script>
-<script src="globe.js"></script>
+<script src="suncalc.js?v=5bfe4127cb91"></script>
+<script src="hours.js?v=c3e0777e52d6"></script>
+<script src="globe.js?v=2ceb2fb98f83"></script>
+<script>
+// The default scope is this project's directory, never the whole GitHub Pages host.
+if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./revalidate.js', {updateViaCache: 'none'})
+        .catch(error => console.warn('Page revalidation unavailable', error));
+}
+</script>
 </html>
