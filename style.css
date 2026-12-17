@@ -73,3 +73,19 @@ pre{white-space:pre-wrap;font:inherit}
 #hint{bottom:10px}
 @media(max-width:630px){#city{right:10px;top:10px;max-width:35%;padding:9px 4px;font-size:13px}.modes button{padding:5px 8px;font-size:13px}}
 @media(max-width:370px){.modes button{padding:4px;font-size:12px}#city{max-width:33%}#clock b{display:block}}
+.atlas{display:flex;flex-direction:column;min-width:0}
+.stage{flex:1}
+.horizons{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
+.horizons span{color:var(--soft);font-size:14px}
+.horizons button{background:#101a27;min-height:36px;padding:7px 14px}
+#sunrise{color:#ffdb77;border-color:#ffdb7777}
+#sunset{color:#ff927e;border-color:#ff927e77}
+.horizons button:hover{background:#253649}
+@media(max-width:420px){.horizons{gap:7px}.horizons button{padding:7px 9px}.horizons span{font-size:12px}}
+#range{font-size:17px;font-weight:600;color:var(--gold);margin:8px 0;font-variant-numeric:tabular-nums}
+#progress{margin-bottom:12px;color:#c5d4e5;font-size:13px;font-variant-numeric:tabular-nums}
+#elapsed{display:block;width:100%;height:7px;border:none;accent-color:var(--gold);margin:8px 0;border-radius:8px;overflow:hidden;background:#344353}
+#elapsed::-webkit-progress-bar{background:#344353}
+#elapsed::-webkit-progress-value{background:var(--gold)}
+.hours small{display:block;font-size:11px;letter-spacing:0;color:#e1e9f4}
+@media(min-width:1091px) and (max-width:1230px){.hours small{font-size:10px}}

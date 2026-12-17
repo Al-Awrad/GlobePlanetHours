@@ -4,13 +4,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080f19">
 <title>Global Planetary Hours Map</title>
-<link rel="stylesheet" href="style.css?v=e4d778edf229">
+<link rel="stylesheet" href="style.css?v=1ed7c44c18b6">
 <main>
 <header><div class="line"><svg viewBox="0 0 52 52" width="50" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="26" cy="26" r="19"/><ellipse cx="26" cy="26" rx="9" ry="19" transform="rotate(28 26 26)"/><ellipse cx="26" cy="26" rx="26" ry="6" transform="rotate(-26 26 26)"/><circle cx="41" cy="12" r="3" fill="currentColor"/></svg>
 <div><h1>Global Planetary Hours Map</h1><p>Real-time visualization of planetary hours across the Earth</p></div></div>
 <div class="line"><div id="clock"></div><button id="help">How it Works</button></div></header>
 <div class="layout">
-<section class="stage" aria-label="Interactive globe">
+<div class="atlas"><section class="stage" aria-label="Interactive globe">
 <canvas tabindex="0" id="earth" aria-label="Earth. Drag or use arrow keys to rotate. Press Enter to inspect the center."></canvas>
 <div class="modes"><button id="bands" aria-pressed="true">Planetary hours</button><button id="natural" aria-pressed="false">Earth</button></div>
 <select id="city" aria-label="Explore a city"><option value="">Explore cities</option></select>
@@ -18,10 +18,15 @@
 <div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" title="Reset view" aria-label="Reset view">⟲</button></div>
 <button id="spin">Pause Animation</button><small id="hint">Drag to rotate · Select a point to explore</small>
 </section>
+<div class="horizons"><span>Live daylight</span><button id="sunrise" title="Center the globe on sunrise">☀︎ Sunrise</button><button id="sunset" title="Center the globe on sunset">☾ Sunset</button></div>
+</div>
 <aside>
 <div class="card">
 <div class="spread"><small id="context">Your Local Planetary Hour:</small><span class="live">Live</span></div>
 <div id="reading" aria-live="polite"></div>
+<div id="range" hidden></div>
+<div id="progress" hidden><progress id="elapsed" max="1" aria-label="Current planetary hour elapsed"></progress>
+<div class="spread"><span id="percent"></span><span id="remaining"></span></div></div>
 <div id="location-info"></div>
 <div class="line"><button id="location-btn">Get Location</button><button id="home" hidden>Your hour</button></div>
 <p id="notice" role="status"></p>
@@ -36,14 +41,14 @@
 </main>
 <dialog id="guide"><div class="spread"><h2>How the Global Planetary Hours Map Works</h2><button id="close">Close</button></div>
 <p>Drag to rotate, use + or − to zoom, and select any point to inspect its estimated hour. On a keyboard, use the arrow keys and Enter. Pause Animation stops rotation while the clock stays live.</p>
-<p>The globe estimates sunrise and sunset by latitude and uses local solar time for each longitude. Civil time zones, the international date line and local conditions can shift the result. Areas without a sunrise or sunset have no colored bands. The light and dark sides meet at the solar terminator.</p>
-<p>Get Location uses your coordinates to request local sunrise and sunset from SunriseSunset.io. Your local hour uses those times and your device clock. A gold marker shows your position.</p>
+<p>The globe estimates sunrise and sunset by latitude and uses local solar time for each longitude. Civil time zones, the international date line and local conditions can shift the result. Areas without a sunrise or sunset have no colored bands. The bright side is in daylight. City lights appear on the dark side. Gold marks sunrise and coral marks sunset. Select Sunrise or Sunset to face that boundary. Both follow the current time even when rotation is paused.</p>
+<p>Get Location uses your coordinates to request local sunrise and sunset from SunriseSunset.io. Your local hour uses those times and your device clock. A gold marker shows your position. The short track spans your current hour. Gold shows elapsed time and white shows the remaining time. City estimates use city time. Other selected points use UTC.</p>
 <p>The strip shows the 24 zones for your astronomical day, or the UTC weekday before location is available. The day side starts with the daily ruler planet and follows the traditional planetary hour sequence. The night side continues the sequence from hour 13-24.</p>
 <details><summary>Original flat map guide</summary><p>The following refers to the former strip display. Its personal marker is separate from the solar terminator on the globe.</p><p>The day side (right of terminator) and night side (left of terminator) each have 12 zones.</p><pre id="original"></pre></details>
 </dialog>
 <script src="suncalc.js?v=5bfe4127cb91"></script>
 <script src="hours.js?v=c3e0777e52d6"></script>
-<script src="globe.js?v=2ceb2fb98f83"></script>
+<script src="globe.js?v=be0b553653f8"></script>
 <script>
 // The default scope is this project's directory, never the whole GitHub Pages host.
 if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
